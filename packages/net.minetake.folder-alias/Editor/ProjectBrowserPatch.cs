@@ -11,7 +11,7 @@ namespace Minetake.FolderAlias.Editor
 {
     internal static class ProjectBrowserPatch
     {
-        private const string SupportedUnityVersion = "2022.3.22f1";
+        private static readonly string[] SupportedUnityVersions = { "2022.3.22f1", "6000.0.67f1" };
         private const string HarmonyId = "net.minetake.folder-alias";
         private static readonly Color DisplayNameColor = Color.yellow;
 
@@ -47,10 +47,10 @@ namespace Minetake.FolderAlias.Editor
         [InitializeOnLoadMethod]
         private static void Initialize()
         {
-            if (!string.Equals(Application.unityVersion, SupportedUnityVersion, StringComparison.Ordinal))
+            if (Array.IndexOf(SupportedUnityVersions, Application.unityVersion) < 0)
             {
                 throw new NotSupportedException(
-                    $"Folder Alias supports Unity {SupportedUnityVersion} only. " +
+                    $"Folder Alias supports Unity {string.Join(", ", SupportedUnityVersions)} only. " +
                     $"Current version: {Application.unityVersion}.");
             }
 

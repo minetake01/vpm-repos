@@ -1,9 +1,9 @@
 {
   "name": "net.minetake.folder-alias",
   "displayName": "Folder Alias",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "unity": "2022.3",
-  "description": "Lets Unity 2022.3.22f1 users choose between a display-only folder name and a physical rename from the standard Rename workflow.",
+  "description": "Lets Unity 2022.3.22f1 and 6000.0.67f1 users choose between a display-only folder name and a physical rename from the standard Rename workflow.",
   "author": { "name": "Minetake" },
   "license": "MIT",
   "licenseUrl": "https://github.com/minetake01/vpm-repos/blob/main/packages/net.minetake.folder-alias/LICENSE.md",
