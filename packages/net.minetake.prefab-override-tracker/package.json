@@ -1,7 +1,7 @@
 {
   "name": "net.minetake.prefab-override-tracker",
   "displayName": "Prefab Override Tracker",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "unity": "6000.0",
   "description": "Lists prefab overrides left in open scenes, separates automatic ones from manual edits, and applies them to a prefab you choose.",
   "author": { "name": "Minetake" },

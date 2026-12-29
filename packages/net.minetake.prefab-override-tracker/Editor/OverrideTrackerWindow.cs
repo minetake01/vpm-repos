@@ -24,6 +24,7 @@ namespace Minetake.PrefabOverrideTracker.Editor
         [SerializeField] GameObject filter;
         [SerializeField] bool showAutomatic;
         string search = "";
+        bool refreshing;
 
         ToolbarMenu filterMenu;
         MultiColumnTreeView tree;
@@ -102,7 +103,11 @@ namespace Minetake.PrefabOverrideTracker.Editor
                 autoExpand = false,
                 style = { flexGrow = 1, minHeight = 80 }
             };
-            view.selectionChanged += _ => OnSelectionChanged();
+            view.selectionChanged += _ =>
+            {
+                // Rebuilding the tree clears the selection for a moment, which is not the user's choice.
+                if (!refreshing) OnSelectionChanged();
+            };
             view.itemExpandedChanged += change =>
             {
                 if (change.isExpanded) collapsedIds.Remove(change.id);
@@ -152,9 +157,13 @@ namespace Minetake.PrefabOverrideTracker.Editor
             }
 
             var expandedIds = groupIds.Where(id => !collapsedIds.Contains(id)).ToList();
+            var selectedIds = tree.selectedIds.ToList();
+            refreshing = true;
             tree.SetRootItems(items);
             tree.Rebuild();
             foreach (var id in expandedIds) tree.ExpandItem(id);
+            tree.SetSelectionByIdWithoutNotify(selectedIds.Where(id => tree.viewController.Exists(id)));
+            refreshing = false;
 
             var manual = instances.Sum(instance => instance.entries.Count(entry => !entry.IsAutomatic));
             var automatic = instances.Sum(instance => instance.entries.Count) - manual;
