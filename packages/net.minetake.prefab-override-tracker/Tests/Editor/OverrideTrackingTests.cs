@@ -143,18 +143,26 @@ namespace Minetake.PrefabOverrideTracker.Editor.Tests
         }
 
         [Test]
-        public void ExcludedParameterIsAutomaticUntilTheExclusionIsRemoved()
+        public void AddedRuleIsAutomaticWhileItIsEnabledAndListed()
         {
             MoveChild(Vector3.zero);
             Child.gameObject.SetActive(false);
             Record(Child.gameObject);
-            WithExclusion(null, () =>
-                Assert.That(Manual().Select(e => e.PropertyPath), Is.EqualTo(new[] { "m_IsActive" })));
+            WithRule(null, rule =>
+            {
+                Assert.That(Manual().Select(e => e.PropertyPath), Is.EqualTo(new[] { "m_IsActive" }));
+                AutomaticRuleSettings.instance.SetEnabled(rule, false);
+                Assert.That(Manual(), Has.Count.EqualTo(2));
+                // Adding a listed rule again turns it back on instead of duplicating it.
+                AutomaticRuleSettings.instance.Add(AutomaticRule.ForParameter(typeof(Transform), "m_LocalPosition", null));
+                Assert.That(Manual(), Has.Count.EqualTo(1));
+                Assert.That(AutomaticRuleSettings.instance.Rules.Count(r => r.Id == rule.Id), Is.EqualTo(1));
+            });
             Assert.That(Manual(), Has.Count.EqualTo(2));
         }
 
         [Test]
-        public void ScopedExclusionCoversOnlyTheBranchBelowTheChosenObject()
+        public void ScopedRuleCoversOnlyTheBranchBelowTheChosenObject()
         {
             var other = instance.transform.Find("Other");
             var added = new GameObject("Added").transform;
@@ -164,7 +172,7 @@ namespace Minetake.PrefabOverrideTracker.Editor.Tests
             Record(other);
 
             var branch = PrefabScope.LevelsOf(Child.gameObject)[0];
-            WithExclusion(branch, () => Assert.That(
+            WithRule(branch, _ => Assert.That(
                 Manual().Where(e => e.Structural == null).Select(e => e.Owner), Is.EqualTo(new[] { other.gameObject })));
             Assert.That(PrefabScope.Contains(branch, added.gameObject), Is.True);
         }
@@ -178,18 +186,18 @@ namespace Minetake.PrefabOverrideTracker.Editor.Tests
 
             instance = Instantiate(BasePath);
             MoveChild(Vector3.zero);
-            WithExclusion(levels[0], () => Assert.That(Manual(), Has.Count.EqualTo(1)));
-            WithExclusion(levels[1], () => Assert.That(Manual(), Is.Empty));
+            WithRule(levels[0], _ => Assert.That(Manual(), Has.Count.EqualTo(1)));
+            WithRule(levels[1], _ => Assert.That(Manual(), Is.Empty));
         }
 
-        static void WithExclusion(GameObject scope, System.Action check)
+        static void WithRule(GameObject scope, System.Action<AutomaticRule> check)
         {
             var settings = AutomaticRuleSettings.instance;
             var rule = AutomaticRule.ForParameter(typeof(Transform), "m_LocalPosition", scope);
             settings.Add(rule);
             try
             {
-                check();
+                check(rule);
             }
             finally
             {
