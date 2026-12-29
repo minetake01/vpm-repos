@@ -128,9 +128,9 @@ namespace Minetake.PrefabOverrideTracker.Editor.Tests
         public void ToolRuleCoversDerivedTypesAndNestedPathsOnly()
         {
             var rule = new AutomaticRule("UnityEngine.Renderer", "list.Array.data[]", "");
-            Assert.That(rule.Matches(typeof(LineRenderer), "list.Array.data[12].hash"), Is.True);
-            Assert.That(rule.Matches(typeof(LineRenderer), "listing.Array.data[12]"), Is.False);
-            Assert.That(rule.Matches(typeof(Light), "list.Array.data[12]"), Is.False);
+            Assert.That(rule.MatchesParameter(typeof(LineRenderer), "list.Array.data[12].hash"), Is.True);
+            Assert.That(rule.MatchesParameter(typeof(LineRenderer), "listing.Array.data[12]"), Is.False);
+            Assert.That(rule.MatchesParameter(typeof(Light), "list.Array.data[12]"), Is.False);
         }
 
         [Test]
@@ -148,18 +148,53 @@ namespace Minetake.PrefabOverrideTracker.Editor.Tests
             MoveChild(Vector3.zero);
             Child.gameObject.SetActive(false);
             Record(Child.gameObject);
+            WithExclusion(null, () =>
+                Assert.That(Manual().Select(e => e.PropertyPath), Is.EqualTo(new[] { "m_IsActive" })));
+            Assert.That(Manual(), Has.Count.EqualTo(2));
+        }
+
+        [Test]
+        public void ScopedExclusionCoversOnlyTheBranchBelowTheChosenObject()
+        {
+            var other = instance.transform.Find("Other");
+            var added = new GameObject("Added").transform;
+            added.SetParent(Child);
+            MoveChild(Vector3.zero);
+            other.localPosition = Vector3.one;
+            Record(other);
+
+            var branch = PrefabScope.LevelsOf(Child.gameObject)[0];
+            WithExclusion(branch, () => Assert.That(
+                Manual().Where(e => e.Structural == null).Select(e => e.Owner), Is.EqualTo(new[] { other.gameObject })));
+            Assert.That(PrefabScope.Contains(branch, added.gameObject), Is.True);
+        }
+
+        [Test]
+        public void ScopeReachesOnlyInstancesOfTheChosenPrefab()
+        {
+            MoveChild(Vector3.zero);
+            var levels = PrefabScope.LevelsOf(Child.gameObject);
+            Assert.That(levels.Select(AssetDatabase.GetAssetPath), Is.EqualTo(new[] { VariantPath, BasePath }));
+
+            instance = Instantiate(BasePath);
+            MoveChild(Vector3.zero);
+            WithExclusion(levels[0], () => Assert.That(Manual(), Has.Count.EqualTo(1)));
+            WithExclusion(levels[1], () => Assert.That(Manual(), Is.Empty));
+        }
+
+        static void WithExclusion(GameObject scope, System.Action check)
+        {
             var settings = AutomaticRuleSettings.instance;
-            var rule = AutomaticRule.ForParameter(typeof(Transform), "m_LocalPosition");
+            var rule = AutomaticRule.ForParameter(typeof(Transform), "m_LocalPosition", scope);
             settings.Add(rule);
             try
             {
-                Assert.That(Manual().Select(e => e.PropertyPath), Is.EqualTo(new[] { "m_IsActive" }));
+                check();
             }
             finally
             {
                 settings.Remove(rule);
             }
-            Assert.That(Manual(), Has.Count.EqualTo(2));
         }
 
         [Test]

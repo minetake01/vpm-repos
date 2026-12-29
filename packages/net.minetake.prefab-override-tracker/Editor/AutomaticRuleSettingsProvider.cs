@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.UIElements;
@@ -42,31 +43,59 @@ namespace Minetake.PrefabOverrideTracker.Editor
             }
 
             page.Add(Title("このプロジェクトで除外するパラメーター"));
-            page.Add(CreateAddRow());
-            page.Add(new Label("選んだパラメーターは、同じ種類のすべてのコンポーネントで除外されます。")
-                { style = { opacity = 0.7f, marginLeft = 4, marginBottom = 6, whiteSpace = WhiteSpace.Normal } });
+            page.Add(CreateAddForm());
             page.Add(projectRules);
             return page;
         }
 
-        static VisualElement CreateAddRow()
+        static VisualElement CreateAddForm()
         {
+            var form = new VisualElement { style = { marginBottom = 8 } };
+            var note = new Label { style = { opacity = 0.7f, marginLeft = 4, whiteSpace = WhiteSpace.Normal } };
             var row = new VisualElement { style = { flexDirection = FlexDirection.Row } };
-            var source = new ObjectField("対象のオブジェクト")
+            var branch = new ObjectField("範囲（任意）")
             {
-                objectType = typeof(GameObject), allowSceneObjects = true, value = Selection.activeGameObject,
-                tooltip = "除外したいパラメーターを持つ、シーンのオブジェクトまたはプレハブ",
+                objectType = typeof(GameObject), allowSceneObjects = true,
+                tooltip = "指定すると、このオブジェクトとその下だけで除外します。空ならプロジェクト全体で除外します。",
                 style = { flexGrow = 1, flexShrink = 1 }
+            };
+            var level = new PopupField<GameObject>("除外が効くプレハブ")
+            {
+                formatListItemCallback = FormatLevel, formatSelectedValueCallback = FormatLevel,
+                tooltip = "選んだプレハブと、それを元に作られたすべてのプレハブで除外します。"
             };
             var add = new Button { name = "add", text = "パラメーターを追加 ▼" };
             add.clicked += () =>
-                new ParameterPicker((GameObject)source.value, AutomaticRuleSettings.instance.Add).Show(add.worldBound);
-            add.SetEnabled(source.value != null);
-            source.RegisterValueChangedCallback(change => add.SetEnabled(change.newValue != null));
-            row.Add(source);
+            {
+                var scope = level.value;
+                new ParameterPicker((GameObject)branch.value, (type, path) =>
+                    AutomaticRuleSettings.instance.Add(AutomaticRule.ForParameter(type, path, scope))).Show(add.worldBound);
+            };
+            branch.RegisterValueChangedCallback(_ => ShowBranch());
+            ShowBranch();
+
+            row.Add(branch);
             row.Add(add);
-            return row;
+            form.Add(row);
+            form.Add(level);
+            form.Add(note);
+            return form;
+
+            void ShowBranch()
+            {
+                var target = (GameObject)branch.value;
+                var levels = target == null ? new List<GameObject>() : PrefabScope.LevelsOf(target);
+                level.choices = levels;
+                level.value = levels.FirstOrDefault();
+                level.style.display = levels.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                add.SetEnabled(target == null || levels.Count > 0);
+                note.text = target == null ? "開いているシーンにある種類から選びます。選んだパラメーターは、プロジェクト全体で除外されます。"
+                    : levels.Count > 0 ? "選んだパラメーターは、このオブジェクトとその下だけで除外されます。"
+                    : "プレハブに含まれるオブジェクトを指定してください。";
+            }
         }
+
+        static string FormatLevel(GameObject level) => level == null ? "" : PrefabScope.Label(level).Replace('/', '∕');
 
         static void ShowProjectRules(VisualElement container)
         {
@@ -77,11 +106,19 @@ namespace Minetake.PrefabOverrideTracker.Editor
             {
                 var row = new VisualElement
                     { tooltip = rule.Id, style = { flexDirection = FlexDirection.Row, alignItems = Align.Center } };
-                row.Add(new Label(rule.description)
+                row.Add(new Label($"{rule.description}\n{ScopeText(rule)}")
                     { style = { flexGrow = 1, flexShrink = 1, marginLeft = 4, whiteSpace = WhiteSpace.Normal } });
                 row.Add(new Button(() => settings.Remove(rule)) { text = "削除" });
                 container.Add(row);
             }
+        }
+
+        static string ScopeText(AutomaticRule rule)
+        {
+            if (!rule.IsScoped) return "　範囲: プロジェクト全体";
+            return rule.Scope != null
+                ? $"　範囲: {PrefabScope.Label(rule.Scope)}"
+                : "　範囲のオブジェクトが見つからないため、効いていません";
         }
 
         static Label Title(string text)
