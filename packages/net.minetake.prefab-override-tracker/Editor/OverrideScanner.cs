@@ -104,7 +104,8 @@ namespace Minetake.PrefabOverrideTracker.Editor
         static string FindAutomaticReason(GameObject root, Object target, SerializedProperty property,
             SerializedProperty source, bool isBlendShape)
         {
-            var rule = AutomaticRuleSettings.instance.Find(target.GetType(), property.propertyPath);
+            var owner = target is Component component ? component.gameObject : (GameObject)target;
+            var rule = AutomaticRuleSettings.instance.Find(owner, target.GetType(), property.propertyPath);
             if (rule != null) return rule.description;
             if (target == root && property.propertyPath == "m_IsActive") return "シーンごとの表示状態";
             if (source == null) return isBlendShape && property.floatValue == 0 ? "プレハブと同じ値" : null;

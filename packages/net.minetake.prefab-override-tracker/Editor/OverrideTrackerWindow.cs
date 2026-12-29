@@ -302,9 +302,13 @@ namespace Minetake.PrefabOverrideTracker.Editor
         static void AddRuleMenu(ContextualMenuPopulateEvent menu, OverrideEntry entry)
         {
             if (entry == null || entry.PropertyTarget == null || entry.IsAutomatic) return;
-            menu.menu.AppendAction("この項目を自動の上書きとして扱う（プロジェクト全体）", _ =>
+            AddExclusion("プロジェクト全体", null);
+            foreach (var level in PrefabScope.LevelsOf(entry.Owner))
+                AddExclusion(PrefabScope.Label(level).Replace('/', '∕'), level);
+
+            void AddExclusion(string label, GameObject scope) => menu.menu.AppendAction($"この項目を除外/{label}", _ =>
                 AutomaticRuleSettings.instance.Add(
-                    AutomaticRule.ForParameter(entry.PropertyTarget.GetType(), entry.PropertyPath)));
+                    AutomaticRule.ForParameter(entry.PropertyTarget.GetType(), entry.PropertyPath, scope)));
         }
 
         List<OverrideEntry> SelectedEntries()
