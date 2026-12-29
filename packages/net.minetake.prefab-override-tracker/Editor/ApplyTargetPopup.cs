@@ -22,7 +22,25 @@ namespace Minetake.PrefabOverrideTracker.Editor
             this.onChosen = onChosen;
         }
 
-        public override VisualElement CreateGUI()
+#if UNITY_6000_0_OR_NEWER
+        public override VisualElement CreateGUI() => CreateContent();
+#else
+        // Popups in Unity 2022.3 are IMGUI: they need a size up front and accept elements only once they are open.
+        public override Vector2 GetWindowSize()
+        {
+            var widest = targets.Select(target => EditorStyles.label.CalcSize(new GUIContent(target.Label)).x)
+                .DefaultIfEmpty(0).Max();
+            return new Vector2(Mathf.Max(340, widest + 32), Mathf.Max(1, targets.Count) * 44 + 8);
+        }
+
+        public override void OnGUI(Rect rect)
+        {
+        }
+
+        public override void OnOpen() => editorWindow.rootVisualElement.Add(CreateContent());
+#endif
+
+        VisualElement CreateContent()
         {
             var root = new VisualElement { style = { minWidth = 340, paddingTop = 4, paddingBottom = 4 } };
             if (targets.Count == 0)

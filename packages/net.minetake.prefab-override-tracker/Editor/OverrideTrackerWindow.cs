@@ -23,7 +23,6 @@ namespace Minetake.PrefabOverrideTracker.Editor
         }
 
         readonly Dictionary<string, int> idsByKey = new();
-        readonly HashSet<int> collapsedIds = new();
         [SerializeField] GameObject filter;
         [SerializeField] bool showAutomatic;
         string search = "";
@@ -31,6 +30,7 @@ namespace Minetake.PrefabOverrideTracker.Editor
 
         ToolbarMenu filterMenu;
         MultiColumnTreeView tree;
+        TreeState<Node> treeState;
         Label status;
         Button applySelected;
         Button revertSelected;
@@ -111,11 +111,7 @@ namespace Minetake.PrefabOverrideTracker.Editor
                 // Rebuilding the tree clears the selection for a moment, which is not the user's choice.
                 if (!refreshing) OnSelectionChanged();
             };
-            view.itemExpandedChanged += change =>
-            {
-                if (change.isExpanded) collapsedIds.Remove(change.id);
-                else collapsedIds.Add(change.id);
-            };
+            treeState = new TreeState<Node>(view);
             return view;
         }
 
@@ -162,13 +158,8 @@ namespace Minetake.PrefabOverrideTracker.Editor
                 items.Add(new TreeViewItemData<Node>(rootId, new Node { Target = root, Count = visible.Count }, owners));
             }
 
-            var expandedIds = groupIds.Where(id => !collapsedIds.Contains(id)).ToList();
-            var selectedIds = tree.selectedIds.ToList();
             refreshing = true;
-            tree.SetRootItems(items);
-            tree.Rebuild();
-            foreach (var id in expandedIds) tree.ExpandItem(id);
-            tree.SetSelectionByIdWithoutNotify(selectedIds.Where(id => tree.viewController.Exists(id)));
+            treeState.Replace(items, groupIds);
             refreshing = false;
 
             var manual = instances.Sum(instance => instance.entries.Count(entry => !entry.IsAutomatic));
