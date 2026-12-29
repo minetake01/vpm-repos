@@ -129,9 +129,14 @@ namespace Minetake.PrefabOverrideTracker.Editor
                 return $"{TypeLabel(target)} › ブレンドシェイプ › {name}";
             }
 
-            var names = Regex.Replace(path, @"\.Array\.data\[(\d+)\]", ".[$1]").Split('.')
+            return PathLabel(target.GetType(), path);
+        }
+
+        public static string PathLabel(Type type, string path)
+        {
+            var names = Regex.Replace(path, @"\.Array\.data\[(\d*)\]", ".[$1]").Split('.')
                 .Select(part => part.StartsWith("[") ? part : ObjectNames.NicifyVariableName(part));
-            return $"{TypeLabel(target)} › {string.Join(" › ", names)}";
+            return $"{ObjectNames.NicifyVariableName(type.Name)} › {string.Join(" › ", names)}";
         }
 
         static string TypeLabel(Object target)

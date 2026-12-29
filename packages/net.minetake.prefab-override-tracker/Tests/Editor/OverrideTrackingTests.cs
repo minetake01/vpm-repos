@@ -143,6 +143,26 @@ namespace Minetake.PrefabOverrideTracker.Editor.Tests
         }
 
         [Test]
+        public void ExcludedParameterIsAutomaticUntilTheExclusionIsRemoved()
+        {
+            MoveChild(Vector3.zero);
+            Child.gameObject.SetActive(false);
+            Record(Child.gameObject);
+            var settings = AutomaticRuleSettings.instance;
+            var rule = AutomaticRule.ForParameter(typeof(Transform), "m_LocalPosition");
+            settings.Add(rule);
+            try
+            {
+                Assert.That(Manual().Select(e => e.PropertyPath), Is.EqualTo(new[] { "m_IsActive" }));
+            }
+            finally
+            {
+                settings.Remove(rule);
+            }
+            Assert.That(Manual(), Has.Count.EqualTo(2));
+        }
+
+        [Test]
         public void NestedPrefabPlacementIsOfferedOnlyToItsContainer()
         {
             var outer = new GameObject("Outer");

@@ -303,8 +303,8 @@ namespace Minetake.PrefabOverrideTracker.Editor
         {
             if (entry == null || entry.PropertyTarget == null || entry.IsAutomatic) return;
             menu.menu.AppendAction("この項目を自動の上書きとして扱う（プロジェクト全体）", _ =>
-                AutomaticRuleSettings.instance.Add(new AutomaticRule(entry.PropertyTarget.GetType().FullName,
-                    AutomaticRule.Normalize(entry.PropertyPath), entry.Label)));
+                AutomaticRuleSettings.instance.Add(
+                    AutomaticRule.ForParameter(entry.PropertyTarget.GetType(), entry.PropertyPath)));
         }
 
         List<OverrideEntry> SelectedEntries()

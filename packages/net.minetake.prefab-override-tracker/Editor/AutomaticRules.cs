@@ -24,6 +24,14 @@ namespace Minetake.PrefabOverrideTracker.Editor
             this.description = description;
         }
 
+        /// <summary>Covers one parameter on every component of the type, and on every element when it is in an array.</summary>
+        public static AutomaticRule ForParameter(Type targetType, string path)
+        {
+            path = Normalize(path);
+            var label = OverrideScanner.PathLabel(targetType, path).Replace("[]", "すべての要素");
+            return new AutomaticRule(targetType.FullName, path, label);
+        }
+
         public bool Matches(Type targetType, string path)
         {
             path = Normalize(path);
