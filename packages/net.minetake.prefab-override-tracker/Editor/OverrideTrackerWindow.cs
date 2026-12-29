@@ -17,6 +17,9 @@ namespace Minetake.PrefabOverrideTracker.Editor
             public GameObject Target;
             public OverrideEntry Entry;
             public int Count;
+
+            /// <summary>What the buttons of this row act on.</summary>
+            public List<OverrideEntry> Operands = new();
         }
 
         readonly Dictionary<string, int> idsByKey = new();
@@ -149,9 +152,12 @@ namespace Minetake.PrefabOverrideTracker.Editor
                 {
                     var ownerId = GetId($"{root.GetInstanceID()}/{group.Key.GetInstanceID()}");
                     groupIds.Add(ownerId);
-                    owners.Add(new TreeViewItemData<Node>(ownerId, new Node { Target = group.Key, Count = group.Count() },
+                    // Automatic overrides are never applied in bulk; only their own row can do that.
+                    var manualEntries = group.Where(entry => !entry.IsAutomatic).ToList();
+                    owners.Add(new TreeViewItemData<Node>(ownerId,
+                        new Node { Target = group.Key, Count = group.Count(), Operands = manualEntries },
                         group.Select(entry => new TreeViewItemData<Node>(GetId(KeyOf(entry)),
-                            new Node { Target = entry.Owner, Entry = entry })).ToList()));
+                            new Node { Target = entry.Owner, Entry = entry, Operands = new List<OverrideEntry> { entry } })).ToList()));
                 }
                 items.Add(new TreeViewItemData<Node>(rootId, new Node { Target = root, Count = visible.Count }, owners));
             }
@@ -274,20 +280,23 @@ namespace Minetake.PrefabOverrideTracker.Editor
         VisualElement CreateActionsCell()
         {
             var cell = new VisualElement { style = { flexDirection = FlexDirection.Row, alignItems = Align.Center } };
-            var apply = new Button { text = "適用 ▼" };
-            apply.clicked += () => ChooseTarget(apply, new List<OverrideEntry> { (OverrideEntry)cell.userData });
-            var revert = new Button(() => Revert(new List<OverrideEntry> { (OverrideEntry)cell.userData })) { text = "元に戻す" };
+            var apply = new Button { name = "apply", text = "適用 ▼" };
+            apply.clicked += () => ChooseTarget(apply, ((Node)cell.userData).Operands);
+            var revert = new Button(() => Revert(((Node)cell.userData).Operands)) { name = "revert", text = "元に戻す" };
             cell.Add(apply);
             cell.Add(revert);
-            cell.AddManipulator(new ContextualMenuManipulator(menu => AddRuleMenu(menu, (OverrideEntry)cell.userData)));
+            cell.AddManipulator(new ContextualMenuManipulator(menu => AddRuleMenu(menu, ((Node)cell.userData).Entry)));
             return cell;
         }
 
         void BindActions(VisualElement cell, int index)
         {
-            var entry = NodeAt(index).Entry;
-            cell.userData = entry;
-            cell.style.visibility = entry != null ? Visibility.Visible : Visibility.Hidden;
+            var node = NodeAt(index);
+            cell.userData = node;
+            cell.style.visibility = node.Operands.Count > 0 ? Visibility.Visible : Visibility.Hidden;
+            var scope = node.Entry == null ? $"このオブジェクトに表示中の変更 {node.Operands.Count}件をまとめて" : "この変更を";
+            cell.Q("apply").tooltip = $"{scope}適用します。適用先は次の画面で選びます。";
+            cell.Q("revert").tooltip = $"{scope}元に戻します。";
         }
 
         static void AddRuleMenu(ContextualMenuPopulateEvent menu, OverrideEntry entry)
@@ -300,7 +309,7 @@ namespace Minetake.PrefabOverrideTracker.Editor
 
         List<OverrideEntry> SelectedEntries()
         {
-            return tree.GetSelectedItems<Node>().Select(item => item.data.Entry).Where(entry => entry != null).ToList();
+            return tree.GetSelectedItems<Node>().SelectMany(item => item.data.Operands).Distinct().ToList();
         }
 
         void OnSelectionChanged()
@@ -320,19 +329,19 @@ namespace Minetake.PrefabOverrideTracker.Editor
         static void ChooseTarget(VisualElement anchor, List<OverrideEntry> entries)
         {
             UnityEditor.PopupWindow.Show(anchor.worldBound,
-                new ApplyTargetPopup(ApplyTarget.FindCommon(entries), path => Run("適用", entries, entry => entry.Apply(path))));
+                new ApplyTargetPopup(ApplyTarget.FindCommon(entries), path => Run("適用", () => OverrideBatch.Apply(entries, path))));
         }
 
-        static void Revert(List<OverrideEntry> entries) => Run("元に戻す", entries, entry => entry.Revert());
+        static void Revert(List<OverrideEntry> entries) => Run("元に戻す", () => OverrideBatch.Revert(entries));
 
-        static void Run(string name, List<OverrideEntry> entries, Action<OverrideEntry> operation)
+        static void Run(string name, Action operation)
         {
             Undo.IncrementCurrentGroup();
             Undo.SetCurrentGroupName($"オーバーライドを{name}");
             var group = Undo.GetCurrentGroup();
             try
             {
-                foreach (var entry in entries) operation(entry);
+                operation();
             }
             finally
             {

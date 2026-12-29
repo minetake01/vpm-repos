@@ -186,6 +186,52 @@ namespace Minetake.PrefabOverrideTracker.Editor.Tests
             Assert.That(Manual(), Is.Empty);
         }
 
+        [Test]
+        public void ComponentsRequiringEachOtherAreAppliedAndRevertedTogether()
+        {
+            var other = instance.transform.Find("Other").gameObject;
+            AddText(other);
+            OverrideBatch.Revert(Manual());
+            Assert.That(TextPartsOf(other), Is.Zero);
+
+            AddText(other);
+            other.transform.localPosition = Vector3.up;
+            Record(other.transform);
+            OverrideBatch.Apply(Manual(), VariantPath);
+            Assert.That(TextPartsOf(OtherIn(VariantPath)), Is.EqualTo(2));
+            Assert.That(OtherIn(VariantPath).transform.localPosition, Is.EqualTo(Vector3.up));
+            Assert.That(TextPartsOf(OtherIn(BasePath)), Is.Zero);
+            Assert.That(Manual(), Is.Empty);
+
+            RemoveText(other);
+            OverrideBatch.Revert(Manual());
+            Assert.That(TextPartsOf(other), Is.EqualTo(2));
+
+            RemoveText(other);
+            OverrideBatch.Apply(Manual(), VariantPath);
+            Assert.That(TextPartsOf(OtherIn(VariantPath)), Is.Zero);
+            Assert.That(Manual(), Is.Empty);
+        }
+
+        // TextMesh requires MeshRenderer.
+        static void AddText(GameObject go)
+        {
+            go.AddComponent<MeshRenderer>();
+            go.AddComponent<TextMesh>();
+        }
+
+        static void RemoveText(GameObject go)
+        {
+            Object.DestroyImmediate(go.GetComponent<TextMesh>());
+            Object.DestroyImmediate(go.GetComponent<MeshRenderer>());
+        }
+
+        static int TextPartsOf(GameObject go) =>
+            go.GetComponents<TextMesh>().Length + go.GetComponents<MeshRenderer>().Length;
+
+        static GameObject OtherIn(string path) =>
+            AssetDatabase.LoadAssetAtPath<GameObject>(path).transform.Find("Other").gameObject;
+
         static Vector3 ChildPositionIn(string path) =>
             AssetDatabase.LoadAssetAtPath<GameObject>(path).transform.Find("Child").localPosition;
     }
