@@ -24,7 +24,7 @@
 
 除いた項目は、一覧の `自動の上書きも表示` で確認できます。知らない項目は手作業の変更として表示します。
 
-一覧の `適用 ▼` 付近を右クリックすると、同じ種類の項目をプロジェクト全体で自動の上書きとして扱えます。解除や既知の項目の切り替えは `Project Settings > Prefab Override Tracker` で行います。設定は `ProjectSettings/PrefabOverrideTracker.asset` に保存されます。
+任意のパラメーターも除外できます。`Project Settings > Prefab Override Tracker` で対象のオブジェクトを指定し、`パラメーターを追加 ▼` から選びます。一覧の `適用 ▼` 付近を右クリックしても追加できます。除外は、プロジェクト内の同じ種類のコンポーネントすべてに効きます。リストの中のパラメーターは、すべての要素が対象です。解除や既知の項目の切り替えも同じ設定画面で行います。設定は `ProjectSettings/PrefabOverrideTracker.asset` に保存されます。
 
 ## 対象外
 
