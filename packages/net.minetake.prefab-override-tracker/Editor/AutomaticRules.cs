@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Minetake.PrefabOverrideTracker.Editor
 {
@@ -93,37 +94,41 @@ namespace Minetake.PrefabOverrideTracker.Editor
         };
 
         [SerializeField] List<AutomaticRule> projectRules = new();
-        [SerializeField] List<string> disabledBuiltInIds = new();
+        // Published 1.0.0 saved this list under the old name; losing it would silently hide overrides again.
+        [FormerlySerializedAs("disabledBuiltInIds")]
+        [SerializeField] List<string> disabledIds = new();
 
         public static event Action Changed;
 
-        public IReadOnlyList<AutomaticRule> ProjectRules => projectRules;
+        public IEnumerable<AutomaticRule> Rules => BuiltIn.Concat(projectRules);
 
-        public bool IsEnabled(AutomaticRule builtIn) => !disabledBuiltInIds.Contains(builtIn.Id);
+        public bool IsRemovable(AutomaticRule rule) => projectRules.Contains(rule);
+
+        public bool IsEnabled(AutomaticRule rule) => !disabledIds.Contains(rule.Id);
 
         public AutomaticRule Find(GameObject owner, Type targetType, string path)
         {
-            return BuiltIn.Where(IsEnabled).Concat(projectRules)
-                .FirstOrDefault(rule => rule.Matches(owner, targetType, path));
+            return Rules.Where(IsEnabled).FirstOrDefault(rule => rule.Matches(owner, targetType, path));
         }
 
-        public void SetEnabled(AutomaticRule builtIn, bool enabled)
+        public void SetEnabled(AutomaticRule rule, bool enabled)
         {
-            disabledBuiltInIds.Remove(builtIn.Id);
-            if (!enabled) disabledBuiltInIds.Add(builtIn.Id);
+            disabledIds.Remove(rule.Id);
+            if (!enabled) disabledIds.Add(rule.Id);
             Commit();
         }
 
+        /// <summary>Adds the rule, or turns it back on when it is already listed.</summary>
         public void Add(AutomaticRule rule)
         {
-            if (projectRules.Any(existing => existing.Id == rule.Id)) return;
-            projectRules.Add(rule);
-            Commit();
+            if (Rules.All(existing => existing.Id != rule.Id)) projectRules.Add(rule);
+            SetEnabled(rule, true);
         }
 
         public void Remove(AutomaticRule rule)
         {
             projectRules.Remove(rule);
+            disabledIds.Remove(rule.Id);
             Commit();
         }
 
