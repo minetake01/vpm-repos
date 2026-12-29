@@ -1,0 +1,7 @@
+{
+  "name": "Minetake.PrefabOverrideTracker.Editor",
+  "rootNamespace": "Minetake.PrefabOverrideTracker.Editor",
+  "references": [],
+  "includePlatforms": [ "Editor" ],
+  "autoReferenced": true
+}

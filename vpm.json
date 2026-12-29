@@ -58,6 +58,26 @@
           "url": "https://github.com/minetake01/vpm-repos/releases/download/net.minetake.folder-alias-1.0.1/net.minetake.folder-alias-1.0.1.zip"
         }
       }
+    },
+    "net.minetake.prefab-override-tracker": {
+      "versions": {
+        "1.0.0": {
+          "name": "net.minetake.prefab-override-tracker",
+          "displayName": "Prefab Override Tracker",
+          "version": "1.0.0",
+          "unity": "6000.0",
+          "description": "Lists prefab overrides left in open scenes, separates automatic ones from manual edits, and applies them to a prefab you choose.",
+          "author": {
+            "name": "Minetake"
+          },
+          "license": "MIT",
+          "licenseUrl": "https://github.com/minetake01/vpm-repos/blob/main/packages/net.minetake.prefab-override-tracker/LICENSE.md",
+          "documentationUrl": "https://github.com/minetake01/vpm-repos/tree/main/packages/net.minetake.prefab-override-tracker/Documentation~",
+          "changelogUrl": "https://github.com/minetake01/vpm-repos/releases",
+          "vpmDependencies": {},
+          "url": "https://github.com/minetake01/vpm-repos/releases/download/net.minetake.prefab-override-tracker-1.0.0/net.minetake.prefab-override-tracker-1.0.0.zip"
+        }
+      }
     }
   }
 }
